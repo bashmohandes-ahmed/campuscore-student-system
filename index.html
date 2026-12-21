@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CampusCore — University Student Information System</title>
+<meta name="description" content="CampusCore, a university student information system: student records, courses & grades, attendance, dashboard, CSV import/export. English by default, Arabic available.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="loginScreen" class="login-screen">
+  <div class="login-wrap"><div class="login-hero"><svg class="crest" viewBox="0 0 64 76" aria-hidden="true"><path d="M32 2 60 10v26c0 18-12 30-28 38C16 66 4 54 4 36V10Z" fill="#8C1515" stroke="#C5A880" stroke-width="3"/><path d="M20 24h24M20 34h24M20 44h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><h1>CampusCore</h1><p>University Student Information System — the portal for student records, grades, attendance and faculty directory.</p></div><div class="login-side"><div class="login-card">
+    <h1>CampusCore Sign-On</h1>
+    <p class="muted">Sign in with your CampusCore account. Only the Registrar Office and Department Control may edit data.</p>
+    <form id="loginForm">
+      <label>Username<input id="loginUser" autocomplete="username" required></label>
+      <label>Password<input id="loginPass" type="password" autocomplete="current-password" required></label>
+      <label class="remember"><input id="loginRemember" type="checkbox"> Remember me</label>
+      <div id="loginError" class="login-error" hidden>Invalid username or password. Please try again.</div>
+      <button class="btn primary login-btn" type="submit">Sign in</button>
+    </form>
+    <div class="demo-accounts">
+      <h3>Demo accounts</h3>
+      <button type="button" data-demo="registrar|registrar123">🏛 Registrar Office — registrar / registrar123 <span>full edit</span></button>
+      <button type="button" data-demo="control|control123">🗂 Department Control — control / control123 <span>own department</span></button>
+      <button type="button" data-demo="faculty|faculty123">✎ Faculty Member — faculty / faculty123 <span>read-only</span></button>
+      <button type="button" data-demo="student|student123">🎒 Student — student / student123 <span>read-only</span></button>
+    </div><p class="sso-note">Protected by CampusCore single sign-on. Never share your password.</p>
+  </div></div></div>
+</div>
+
+<div class="shell" id="appShell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><span class="logo">🏛</span><div><h1 data-i18n="appTitle">CampusCore</h1><p class="brand-sub">University Student Information System</p></div></div>
+    <nav class="side-nav">
+      <a href="#dashboard" class="active">▦ <span data-i18n="dashboard">Dashboard</span></a>
+      <a href="#students">☰ <span data-i18n="students">Students</span></a>
+      <a href="#faculty">✎ <span>Faculty Members</span></a>
+      <a href="#audit" id="auditNav">§ <span>Audit Log</span></a>
+    </nav>
+    <div class="side-foot">
+      <div id="userBadge" class="user-badge"></div>
+      <button id="settingsBtn" class="btn ghost light" type="button">Settings</button>
+      <button id="logoutBtn" class="btn ghost light" type="button">Sign out</button>
+      <button id="langToggle" class="btn ghost light" type="button">العربية</button>
+      <button id="resetBtn" class="btn ghost light" type="button" data-i18n="resetDemo">Reset demo data</button>
+    </div>
+  </aside>
+
+  <main class="container"><div class="uni-bar" style="margin:-20px -16px 22px"><b>CAMPUSCORE</b><span class="uni-links">Registrar · Academics · Directory</span></div>
+    <section id="dashboard" aria-labelledby="dashTitle">
+      <div class="page-head"><h2 id="dashTitle" data-i18n="dashboard">Dashboard</h2><p class="muted">Overview of enrollment, status and academic performance.</p></div>
+      <div class="cards" id="statCards"></div>
+      <div class="grid-2">
+        <div class="panel"><h3 data-i18n="byFaculty">Students by faculty</h3><canvas id="facultyChart" class="chart"></canvas></div>
+        <div class="panel"><h3 data-i18n="byStatus">Students by status</h3><canvas id="statusChart" class="chart"></canvas></div>
+      </div>
+      <div class="panel"><h3 data-i18n="topStudents">Top students by GPA</h3><ol id="topList" class="top-list"></ol></div>
+    </section>
+
+    <section id="students" aria-labelledby="studentsTitle">
+      <div class="section-head">
+        <div><h2 id="studentsTitle" data-i18n="students">Students</h2><p class="muted">Search, filter, add and manage student records.</p></div>
+        <div class="actions">
+          <label class="btn ghost file-btn"><span data-i18n="importCsv">Import CSV</span>
+            <input id="importFile" type="file" accept=".csv,text/csv" hidden>
+          </label>
+          <button id="exportBtn" class="btn ghost" type="button" data-i18n="exportCsv">Export CSV</button>
+          <button id="addBtn" class="btn primary" type="button">+ <span data-i18n="addStudent">Add student</span></button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input id="searchInput" type="search" data-i18n-ph="search" placeholder="Search name, ID, email, department…">
+        <select id="facultyFilter"></select>
+        <select id="statusFilter"></select>
+      </div>
+
+      <div class="table-wrap">
+        <table id="studentsTable">
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+        <div id="emptyMsg" class="empty" hidden>
+          <div class="empty-icon">🔍</div>
+          <p data-i18n="noResults">No students match your search.</p>
+        </div>
+      </div>
+      <div class="pagination">
+        <button id="prevPage" class="btn ghost" type="button" data-i18n="prev">Previous</button>
+        <span id="pageInfo"></span>
+        <button id="nextPage" class="btn ghost" type="button" data-i18n="next">Next</button>
+      </div>
+    </section>
+    <section id="faculty" aria-labelledby="facultyTitle">
+      <div class="section-head">
+        <div><h2 id="facultyTitle">Faculty Members</h2><p class="muted">Teaching staff, titles, departments, courses and office hours.</p></div>
+        <div class="actions"><button id="addFacultyBtn" class="btn primary" type="button">+ Add faculty member</button></div>
+      </div>
+      <div id="facultyGrid" class="faculty-grid"></div>
+    </section>
+
+    <section id="audit" aria-labelledby="auditTitle">
+      <div class="page-head"><h2 id="auditTitle">Audit Log</h2><p class="muted">Who edited what, and when.</p></div>
+      <div class="panel"><div id="auditList"></div></div>
+    </section>
+  </main>
+</div>
+
+<div id="facultyModal" class="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="facultyFormTitle">Faculty member</h3><button class="icon-btn" data-close type="button" aria-label="Close">✕</button></div>
+    <form id="facultyForm"><div class="form-grid" id="facultyFields"></div>
+      <div class="modal-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3>Settings</h3><button class="icon-btn" data-close type="button" aria-label="Close">✕</button></div>
+    <form id="passwordForm">
+      <div class="form-grid">
+        <div class="field"><label>Current password</label><input id="currentPass" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label>New password (min 8 characters)</label><input id="newPass" type="password" autocomplete="new-password" required></div>
+      </div>
+      <div id="passwordMsg" class="login-error" hidden></div>
+      <div class="modal-foot"><button class="btn ghost" type="button" data-close>Cancel</button><button class="btn primary" type="submit">Change password</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="formModal" class="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="formTitle"></h3><button class="icon-btn" data-close type="button" aria-label="Close">✕</button></div>
+    <form id="studentForm" novalidate>
+      <div class="form-grid" id="formFields"></div>
+      <div class="modal-foot">
+        <button class="btn ghost" type="button" data-close data-i18n="cancel">Cancel</button>
+        <button class="btn primary" type="submit" data-i18n="save">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="detailsModal" class="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-box wide">
+    <div class="modal-head"><h3 id="detailsTitle"></h3><button class="icon-btn" data-close type="button" aria-label="Close">✕</button></div>
+    <div id="detailsBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+<div id="printArea"></div>
+
+<script src="js/validation.js"></script>
+<script src="js/store.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/faculty.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
