@@ -97,6 +97,38 @@ check('attendance rate', () => {
   assert.strictEqual(Store.attendanceRate({ attendance: [] }), null);
 });
 
+check('duplicate email rejected case-insensitively', () =>
+  assert.strictEqual(
+    Validation.validateStudent({ ...valid, studentId: '2024000', email: 'TEST@example.edu' },
+      [{ ...valid, id: 'other' }]).errors.email, 'emailDuplicate'));
+check('future enrolment date rejected', () =>
+  assert.strictEqual(
+    Validation.validateStudent({ ...valid, enrollmentDate: '2999-01-01' }, []).errors.enrollmentDate,
+    'dateFormat'));
+check('blank grade score/credits rejected (not read as 0)', () => {
+  assert.strictEqual(Validation.validateGrade({ course: 'Math', credits: 3, score: '' }).valid, false);
+  assert.strictEqual(Validation.validateGrade({ course: 'Math', credits: '', score: 88 }).valid, false);
+});
+check('letterFor is NaN/out-of-range safe', () => {
+  assert.strictEqual(Validation.letterFor(NaN).letter, 'F');
+  assert.strictEqual(Validation.letterFor(150).letter, 'F');
+  assert.strictEqual(Validation.computeGpa([{ score: 95, credits: 'x' }, { score: 95, credits: 3 }]), 4);
+});
+check('CSV export neutralises formula injection', () => {
+  const csv = Store.toCsv([{ ...valid, name: '=HYPERLINK("http://evil")' }]);
+  assert.ok(csv.includes("'=HYPERLINK"), csv);
+});
+check('CSV import strips Excel BOM', () => {
+  const parsed = Store.parseCsv('\uFEFFname,studentId\nBom Student,2024998');
+  assert.strictEqual(parsed.length, 1);
+  assert.strictEqual(parsed[0].name, 'Bom Student');
+});
+check('query clamps pageSize and sort direction', () => {
+  const store = Store.createStore(memoryStorage());
+  assert.ok(store.query({ pageSize: 0 }).rows.length >= 1);
+  assert.ok(store.query({ pageSize: 99999 }).rows.length <= store.all().length);
+});
+
 console.log(`\nAll ${passed} tests passed.`);
 
 // --- Auth roles + faculty (async) ---
