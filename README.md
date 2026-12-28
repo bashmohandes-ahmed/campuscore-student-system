@@ -41,8 +41,9 @@ when. Passwords are compared as SHA-256 hashes and the session lives in
 - **Courses & grades** — credit-weighted GPA computed automatically.
 - **Attendance** — per-student history, attendance rate, one-click "mark today".
 - **CSV import / export**, printable student card and full student report.
-- **Validation** — required fields, unique university ID, GPA 0–4,
-  email/phone format, with inline errors in both languages.
+- **Validation** — required fields, unique university ID and email
+  (case-insensitive), GPA 0–4, email/phone format, no future enrolment
+  dates, with inline errors in both languages.
 - **Persistence** — everything in `localStorage`, realistic seed data,
   one-click reset. Language choice is remembered.
 
@@ -58,8 +59,13 @@ python3 -m http.server 8000
 ## Tests
 
 ```bash
-node tests/test.js
+node tests/test.js   # 23 core checks + auth/faculty checks
 ```
+
+Coverage includes validation (duplicate ID/email, future enrolment
+dates, NaN-safe grading), CRUD/persistence, search/filter/sort/
+pagination, CSV round-trip with formula-injection neutralisation and
+Excel BOM handling, attendance, faculty CRUD, and role permissions.
 
 ## Project structure
 
