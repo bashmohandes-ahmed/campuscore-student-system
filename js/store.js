@@ -90,13 +90,14 @@
           return [s.name, s.studentId, s.email, s.department, s.faculty]
             .join(' ').toLowerCase().indexOf(q) !== -1;
         });
-        var key = opts.sortBy || 'name', dir = opts.dir || 1;
+        var key = opts.sortBy || 'name', dir = opts.dir === -1 ? -1 : 1;
         rows.sort(function (a, b) {
           var va = a[key], vb = b[key];
           if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-          return String(va).localeCompare(String(vb)) * dir;
+          return String(va == null ? '' : va)
+            .localeCompare(String(vb == null ? '' : vb)) * dir;
         });
-        var pageSize = opts.pageSize || 8;
+        var pageSize = Math.max(1, Math.min(200, parseInt(opts.pageSize, 10) || 8));
         var pages = Math.max(1, Math.ceil(rows.length / pageSize));
         var page = Math.min(Math.max(1, opts.page || 1), pages);
         return { rows: rows.slice((page - 1) * pageSize, page * pageSize), total: rows.length, page: page, pages: pages };
@@ -126,6 +127,9 @@
 
   function csvEscape(v) {
     v = v === undefined || v === null ? '' : String(v);
+    // Neutralise spreadsheet formula injection: a cell starting with
+    // =, +, -, @ (or tab/CR before them) would execute in Excel/Sheets.
+    if (/^[\t\r]*[=+\-@]/.test(v)) v = "'" + v;
     return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   }
 
@@ -137,6 +141,7 @@
 
   // Minimal RFC4180-ish parser (quoted fields, commas, newlines in quotes).
   function parseCsv(text) {
+    text = String(text == null ? '' : text).replace(/^\uFEFF/, ''); // Excel BOM
     var rows = [], row = [], field = '', inQuotes = false;
     for (var i = 0; i < text.length; i++) {
       var c = text[i];
