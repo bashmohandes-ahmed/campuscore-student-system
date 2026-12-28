@@ -1,6 +1,6 @@
 :root{
   --bg:#f4f6fb; --panel:#fdf8ee; --ink:#111827; --muted:#6b7280; --line:#e5e7eb;
-  --primary:#2563eb; --primary-dark:#1d4ed8; --danger:#dc2626; --ok:#16a34a; --warn:#f59e0b;
+  --primary:#8C1515; --primary-dark:#6E0E0E; --danger:#dc2626; --ok:#16a34a; --warn:#f59e0b;
   --radius:14px; --shadow:0 6px 24px rgba(15,23,42,.08);
 }
 *{box-sizing:border-box}
@@ -73,8 +73,8 @@ tbody tr:hover{background:#f8fafc}
   padding:12px 22px;border-radius:999px;z-index:80;box-shadow:var(--shadow);font-size:14px}
 [dir=rtl] .toast{transform:translateX(50%)}
 #printArea{display:none}
-.student-card{width:420px;border:2px solid #1e3a8a;border-radius:16px;padding:22px;font-family:inherit}
-.student-card h2{margin:0 0 4px;color:#1e3a8a}
+.student-card{width:420px;border:2px solid #8C1515;border-radius:16px;padding:22px;font-family:inherit}
+.student-card h2{margin:0 0 4px;color:#8C1515}
 .student-card .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #cbd5e1}
 @media print{
   body>*{display:none!important}
